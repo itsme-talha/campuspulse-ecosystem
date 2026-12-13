@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "1061885846310",
+    "project_id": "campuspulse-65318",
+    "storage_bucket": "campuspulse-65318.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:1061885846310:android:64be8364b0ce9d8118d7e7",
+        "android_client_info": {
+          "package_name": "com.muhammadtalha.campuspulse_mobile"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyDeoPk5u8NCb-aE1rnTb1GUOL8XKNkHLxE"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
