@@ -341,9 +341,3 @@ Open `http://localhost:3000/login` and sign in with your seeded `ADMIN` account.
 
 ---
 
-## Author
-
-**Muhammad Talha**
-- GitHub: [@itsme-talha](https://github.com/itsme-talha)
-- Program: Zynvex Solutions — Batch 6 Internship (`ZYNVEX-CERT-2261`)
-- Project: **CampusPulse (`MOB-10`)**
