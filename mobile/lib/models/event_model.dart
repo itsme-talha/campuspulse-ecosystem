@@ -1,10 +1,12 @@
 class EventUpdateModel {
   final String id;
+  final String title;
   final String message;
   final DateTime createdAt;
 
   EventUpdateModel({
     required this.id,
+    required this.title,
     required this.message,
     required this.createdAt,
   });
@@ -12,6 +14,7 @@ class EventUpdateModel {
   factory EventUpdateModel.fromJson(Map<String, dynamic> json) {
     return EventUpdateModel(
       id: (json['id'] ?? '').toString(),
+      title: (json['title'] ?? 'Update').toString(),
       message: (json['message'] ?? json['content'] ?? '').toString(),
       createdAt:
           DateTime.tryParse((json['createdAt'] ?? '').toString()) ??
@@ -69,10 +72,11 @@ class RsvpModel {
   });
 
   factory RsvpModel.fromJson(Map<String, dynamic> json) {
+    final rawEvent = json['event'];
     return RsvpModel(
       id: (json['id'] ?? '').toString(),
       status: (json['status'] ?? 'GOING').toString().toUpperCase(),
-      ticketCode: (json['qrCode'] ?? json['ticketCode'] ?? json['qrToken'])
+      ticketCode: (json['ticketCode'] ?? json['qrCode'] ?? json['qrToken'])
           ?.toString(),
       waitlistPosition: json['waitlistPosition'] is int
           ? json['waitlistPosition'] as int
@@ -80,8 +84,8 @@ class RsvpModel {
       checkedInAt: json['checkedInAt'] != null
           ? DateTime.tryParse(json['checkedInAt'].toString())
           : null,
-      event: json['event'] is Map<String, dynamic>
-          ? EventModel.fromJson(json['event'] as Map<String, dynamic>)
+      event: rawEvent is Map
+          ? EventModel.fromJson(Map<String, dynamic>.from(rawEvent))
           : null,
     );
   }
@@ -95,11 +99,15 @@ class EventModel {
   final String venue;
   final DateTime startTime;
   final DateTime? endTime;
+  final DateTime? rsvpDeadline;
   final int capacity;
   final int rsvpCount;
   final bool isPinned;
   final String status;
+  final String? bannerUrl;
+  final String? societyId;
   final String? societyName;
+  final String? departmentId;
   final String? departmentCode;
   final bool isBookmarked;
   final RsvpModel? myRsvp;
@@ -114,11 +122,15 @@ class EventModel {
     required this.venue,
     required this.startTime,
     this.endTime,
+    this.rsvpDeadline,
     required this.capacity,
     required this.rsvpCount,
     required this.isPinned,
     required this.status,
+    this.bannerUrl,
+    this.societyId,
     this.societyName,
+    this.departmentId,
     this.departmentCode,
     this.isBookmarked = false,
     this.myRsvp,
@@ -171,27 +183,40 @@ class EventModel {
       id: (json['id'] ?? '').toString(),
       title: (json['title'] ?? 'Untitled Event').toString(),
       description: (json['description'] ?? '').toString(),
-      category: (json['category'] ?? 'EVENT').toString().toUpperCase(),
+      category: (json['category'] ?? 'WORKSHOP').toString().toUpperCase(),
       venue: (json['venue'] ?? json['location'] ?? 'Campus Auditorium')
           .toString(),
       startTime:
           DateTime.tryParse(
-            (json['startTime'] ?? json['startsAt'] ?? json['eventDate'] ?? '')
+            (json['eventDate'] ?? json['startTime'] ?? json['startsAt'] ?? '')
                 .toString(),
           ) ??
           DateTime.now(),
-      endTime: (json['endTime'] ?? json['endsAt']) != null
-          ? DateTime.tryParse((json['endTime'] ?? json['endsAt']).toString())
+      endTime: (json['endDate'] ?? json['endTime'] ?? json['endsAt']) != null
+          ? DateTime.tryParse(
+              (json['endDate'] ?? json['endTime'] ?? json['endsAt']).toString(),
+            )
+          : null,
+      rsvpDeadline: json['rsvpDeadline'] != null
+          ? DateTime.tryParse(json['rsvpDeadline'].toString())
           : null,
       capacity:
           int.tryParse(
-            (json['capacity'] ?? json['maxCapacity'] ?? 0).toString(),
+            (json['maxCapacity'] ?? json['capacity'] ?? 0).toString(),
           ) ??
           0,
       rsvpCount: int.tryParse(rawRsvpCount.toString()) ?? 0,
       isPinned: json['isPinned'] == true,
-      status: (json['status'] ?? 'PUBLISHED').toString().toUpperCase(),
+      status: (json['status'] ?? 'UPCOMING').toString().toUpperCase(),
+      bannerUrl: (json['bannerUrl'] ?? json['banner_url'])?.toString(),
+      societyId:
+          (json['societyId'] ?? (society is Map ? society['id'] : null))
+              ?.toString(),
       societyName: society is Map ? society['name']?.toString() : null,
+      departmentId:
+          (json['departmentId'] ??
+                  (department is Map ? department['id'] : null))
+              ?.toString(),
       departmentCode: department is Map ? department['code']?.toString() : null,
       isBookmarked: json['isBookmarked'] == true || json['bookmarked'] == true,
       myRsvp: rawMyRsvp is Map

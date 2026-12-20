@@ -4,6 +4,7 @@ import '../../core/api_service.dart';
 import '../../core/app_theme.dart';
 import '../../models/event_model.dart';
 import '../../widgets/tactile_widgets.dart';
+import 'create_event_screen.dart';
 import 'qr_scanner_screen.dart';
 
 class CoordinatorEventManageScreen extends StatefulWidget {
@@ -26,6 +27,7 @@ class _CoordinatorEventManageScreenState
   final _broadcastFormKey = GlobalKey<FormState>();
   final _broadcastTitleCtrl = TextEditingController();
   final _broadcastMsgCtrl = TextEditingController();
+  final _attendeeSearchCtrl = TextEditingController();
 
   @override
   void initState() {
@@ -38,6 +40,7 @@ class _CoordinatorEventManageScreenState
   void dispose() {
     _broadcastTitleCtrl.dispose();
     _broadcastMsgCtrl.dispose();
+    _attendeeSearchCtrl.dispose();
     super.dispose();
   }
 
@@ -256,6 +259,38 @@ class _CoordinatorEventManageScreenState
     _loadAll();
   }
 
+  Future<void> _openEditEvent() async {
+    final updated = await Navigator.push<bool>(
+      context,
+      MaterialPageRoute(
+        builder: (_) => CreateEventScreen(existingEvent: _event),
+      ),
+    );
+    if (updated == true) {
+      _loadAll();
+    }
+  }
+
+  List get _filteredAttendees {
+    final q = _attendeeSearchCtrl.text.trim().toLowerCase();
+    if (q.isEmpty) {
+      return _attendees;
+    }
+    return _attendees.where((a) {
+      final user = a['user'] ?? a['student'];
+      final name = user is Map
+          ? (user['fullName'] ?? '').toString().toLowerCase()
+          : '';
+      final roll = user is Map
+          ? (user['rollNumber'] ?? '').toString().toLowerCase()
+          : '';
+      final ticket = (a['ticketCode'] ?? a['qrCode'] ?? '')
+          .toString()
+          .toLowerCase();
+      return name.contains(q) || roll.contains(q) || ticket.contains(q);
+    }).toList();
+  }
+
   @override
   Widget build(BuildContext context) {
     final attendedCount = _attendees
@@ -271,6 +306,7 @@ class _CoordinatorEventManageScreenState
           (a) => (a['status'] ?? '').toString().toUpperCase() == 'WAITLISTED',
         )
         .length;
+    final filteredAttendees = _filteredAttendees;
 
     return DefaultTabController(
       length: 3,
@@ -278,6 +314,11 @@ class _CoordinatorEventManageScreenState
         appBar: AppBar(
           title: Text(_event.title, overflow: TextOverflow.ellipsis),
           actions: [
+            IconButton(
+              tooltip: 'Edit Event',
+              icon: const Icon(Icons.edit_outlined),
+              onPressed: _openEditEvent,
+            ),
             IconButton(
               tooltip: 'Open QR Scanner',
               icon: const Icon(Icons.qr_code_scanner_rounded),
@@ -365,80 +406,136 @@ class _CoordinatorEventManageScreenState
                           ),
                         ),
                       )
-                    else
-                      ..._attendees.map((a) {
-                        final user = a['user'] ?? a['student'];
-                        final name = user is Map
-                            ? (user['fullName'] ?? 'Student').toString()
-                            : 'Student';
-                        final roll = user is Map
-                            ? (user['rollNumber'] ?? '').toString()
-                            : '';
-                        final status = (a['status'] ?? 'GOING')
-                            .toString()
-                            .toUpperCase();
-                        final ticket = (a['qrCode'] ?? a['ticketCode'] ?? '')
-                            .toString();
-                        final color = status == 'ATTENDED'
-                            ? AppColors.success
-                            : status == 'WAITLISTED'
-                            ? AppColors.warning
-                            : AppColors.sageTeal;
-
-                        return Padding(
-                          padding: const EdgeInsets.only(bottom: 10),
-                          child: TactileCard(
-                            padding: const EdgeInsets.all(14),
-                            child: Row(
-                              children: [
-                                Expanded(
-                                  child: Column(
-                                    crossAxisAlignment:
-                                        CrossAxisAlignment.start,
-                                    children: [
-                                      Text(
-                                        name,
-                                        style: const TextStyle(
-                                          fontSize: 14.5,
-                                          fontWeight: FontWeight.w800,
-                                        ),
-                                      ),
-                                      if (roll.isNotEmpty || ticket.isNotEmpty)
-                                        Text(
-                                          [roll, ticket]
-                                              .where((s) => s.isNotEmpty)
-                                              .join(' • '),
-                                          style: const TextStyle(
-                                            fontSize: 12,
-                                            color: AppColors.deepSlate,
-                                          ),
-                                        ),
-                                    ],
+                    else ...[
+                      TextField(
+                        controller: _attendeeSearchCtrl,
+                        onChanged: (_) => setState(() {}),
+                        decoration: InputDecoration(
+                          hintText:
+                              'Search attendee by name, roll no, or ticket...',
+                          prefixIcon: const Icon(
+                            Icons.search_rounded,
+                            color: AppColors.sageTeal,
+                            size: 20,
+                          ),
+                          suffixIcon: _attendeeSearchCtrl.text.isNotEmpty
+                              ? IconButton(
+                                  icon: const Icon(
+                                    Icons.clear_rounded,
+                                    size: 18,
                                   ),
-                                ),
-                                Container(
-                                  padding: const EdgeInsets.symmetric(
-                                    horizontal: 10,
-                                    vertical: 5,
-                                  ),
-                                  decoration: BoxDecoration(
-                                    color: color.withValues(alpha: 0.16),
-                                    borderRadius: BorderRadius.circular(10),
-                                  ),
-                                  child: Text(
-                                    status,
-                                    style: TextStyle(
-                                      fontSize: 11,
-                                      fontWeight: FontWeight.w800,
-                                      color: color,
-                                    ),
-                                  ),
-                                ),
-                              ],
+                                  onPressed: () {
+                                    _attendeeSearchCtrl.clear();
+                                    setState(() {});
+                                  },
+                                )
+                              : null,
+                          filled: true,
+                          fillColor: Colors.white.withValues(alpha: 0.92),
+                          contentPadding: const EdgeInsets.symmetric(
+                            vertical: 10,
+                          ),
+                          enabledBorder: OutlineInputBorder(
+                            borderRadius: BorderRadius.circular(12),
+                            borderSide: const BorderSide(
+                              color: AppColors.mistLight,
                             ),
                           ),
-                        );
-                      }),
+                          focusedBorder: OutlineInputBorder(
+                            borderRadius: BorderRadius.circular(12),
+                            borderSide: const BorderSide(
+                              color: AppColors.sageTeal,
+                              width: 1.8,
+                            ),
+                          ),
+                        ),
+                      ),
+                      const SizedBox(height: 12),
+                      if (filteredAttendees.isEmpty)
+                        const TactileCard(
+                          child: Center(
+                            child: Text(
+                              'No matching attendees found.',
+                              style: TextStyle(color: AppColors.deepSlate),
+                            ),
+                          ),
+                        )
+                      else
+                        ...filteredAttendees.map((a) {
+                          final user = a['user'] ?? a['student'];
+                          final name = user is Map
+                              ? (user['fullName'] ?? 'Student').toString()
+                              : 'Student';
+                          final roll = user is Map
+                              ? (user['rollNumber'] ?? '').toString()
+                              : '';
+                          final status = (a['status'] ?? 'GOING')
+                              .toString()
+                              .toUpperCase();
+                          final ticket = (a['ticketCode'] ?? a['qrCode'] ?? '')
+                              .toString();
+                          final color = status == 'ATTENDED'
+                              ? AppColors.success
+                              : status == 'WAITLISTED'
+                              ? AppColors.warning
+                              : AppColors.sageTeal;
+
+                          return Padding(
+                            padding: const EdgeInsets.only(bottom: 10),
+                            child: TactileCard(
+                              padding: const EdgeInsets.all(14),
+                              child: Row(
+                                children: [
+                                  Expanded(
+                                    child: Column(
+                                      crossAxisAlignment:
+                                          CrossAxisAlignment.start,
+                                      children: [
+                                        Text(
+                                          name,
+                                          style: const TextStyle(
+                                            fontSize: 14.5,
+                                            fontWeight: FontWeight.w800,
+                                          ),
+                                        ),
+                                        if (roll.isNotEmpty ||
+                                            ticket.isNotEmpty)
+                                          Text(
+                                            [roll, ticket]
+                                                .where((s) => s.isNotEmpty)
+                                                .join(' • '),
+                                            style: const TextStyle(
+                                              fontSize: 12,
+                                              color: AppColors.deepSlate,
+                                            ),
+                                          ),
+                                      ],
+                                    ),
+                                  ),
+                                  Container(
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: 10,
+                                      vertical: 5,
+                                    ),
+                                    decoration: BoxDecoration(
+                                      color: color.withValues(alpha: 0.16),
+                                      borderRadius: BorderRadius.circular(10),
+                                    ),
+                                    child: Text(
+                                      status,
+                                      style: TextStyle(
+                                        fontSize: 11,
+                                        fontWeight: FontWeight.w800,
+                                        color: color,
+                                      ),
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          );
+                        }),
+                    ],
                   ],
                 ),
               ),
@@ -509,15 +606,29 @@ class _CoordinatorEventManageScreenState
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            Text(
-                              DateFormat(
-                                'MMM d, h:mm a',
-                              ).format(u.createdAt.toLocal()),
-                              style: const TextStyle(
-                                fontSize: 11,
-                                fontWeight: FontWeight.w700,
-                                color: AppColors.sageTeal,
-                              ),
+                            Row(
+                              children: [
+                                Expanded(
+                                  child: Text(
+                                    u.title,
+                                    style: const TextStyle(
+                                      fontSize: 14,
+                                      fontWeight: FontWeight.w800,
+                                      color: AppColors.darkSlate,
+                                    ),
+                                  ),
+                                ),
+                                Text(
+                                  DateFormat(
+                                    'MMM d, h:mm a',
+                                  ).format(u.createdAt.toLocal()),
+                                  style: const TextStyle(
+                                    fontSize: 11,
+                                    fontWeight: FontWeight.w700,
+                                    color: AppColors.sageTeal,
+                                  ),
+                                ),
+                              ],
                             ),
                             const SizedBox(height: 4),
                             Text(

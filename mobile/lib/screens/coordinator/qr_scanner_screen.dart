@@ -3,6 +3,7 @@ import 'package:mobile_scanner/mobile_scanner.dart';
 import '../../core/api_service.dart';
 import '../../core/app_theme.dart';
 import '../../widgets/tactile_widgets.dart';
+import 'package:flutter/services.dart';
 
 class QrScannerScreen extends StatefulWidget {
   final String eventId;

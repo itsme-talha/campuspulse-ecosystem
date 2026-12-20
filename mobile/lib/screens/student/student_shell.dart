@@ -8,6 +8,7 @@ import '../../widgets/tactile_widgets.dart';
 import 'event_detail_screen.dart';
 import 'feed_screen.dart';
 import 'my_tickets_screen.dart';
+import 'societies_screen.dart';
 
 class StudentShell extends StatefulWidget {
   const StudentShell({super.key});
@@ -20,9 +21,9 @@ class _StudentShellState extends State<StudentShell> {
   int _index = 0;
 
   static const _titles = [
-    'CampusPulse Feed',
-    'My QR Tickets',
-    'Saved Events',
+    'CampusPulse Explore',
+    'My Hub',
+    'Campus Societies',
     'Student Profile',
   ];
 
@@ -116,11 +117,11 @@ class _StudentShellState extends State<StudentShell> {
 
   @override
   Widget build(BuildContext context) {
-    final pages = [
-      const FeedScreen(),
-      const MyTicketsScreen(),
-      const _SavedEventsTab(),
-      const _StudentProfileTab(),
+    final pages = const [
+      FeedScreen(),
+      _MyHubTab(),
+      SocietiesScreen(),
+      _StudentProfileTab(),
     ];
 
     return Scaffold(
@@ -143,22 +144,49 @@ class _StudentShellState extends State<StudentShell> {
           NavigationDestination(
             icon: Icon(Icons.explore_outlined),
             selectedIcon: Icon(Icons.explore_rounded),
-            label: 'Feed',
+            label: 'Explore',
           ),
           NavigationDestination(
-            icon: Icon(Icons.qr_code_2_outlined),
-            selectedIcon: Icon(Icons.qr_code_2_rounded),
-            label: 'Tickets',
+            icon: Icon(Icons.confirmation_number_outlined),
+            selectedIcon: Icon(Icons.confirmation_number_rounded),
+            label: 'My Hub',
           ),
           NavigationDestination(
-            icon: Icon(Icons.bookmark_border_rounded),
-            selectedIcon: Icon(Icons.bookmark_rounded),
-            label: 'Saved',
+            icon: Icon(Icons.groups_2_outlined),
+            selectedIcon: Icon(Icons.groups_2_rounded),
+            label: 'Societies',
           ),
           NavigationDestination(
             icon: Icon(Icons.person_outline_rounded),
             selectedIcon: Icon(Icons.person_rounded),
             label: 'Profile',
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _MyHubTab extends StatelessWidget {
+  const _MyHubTab();
+
+  @override
+  Widget build(BuildContext context) {
+    return const DefaultTabController(
+      length: 2,
+      child: Column(
+        children: [
+          TabBar(
+            labelColor: AppColors.darkSlate,
+            unselectedLabelColor: AppColors.deepSlate,
+            indicatorColor: AppColors.sageTeal,
+            tabs: [
+              Tab(text: 'My RSVPs & Passes'),
+              Tab(text: 'Bookmarked'),
+            ],
+          ),
+          Expanded(
+            child: TabBarView(children: [MyTicketsScreen(), _SavedEventsTab()]),
           ),
         ],
       ),
@@ -190,10 +218,10 @@ class _SavedEventsTabState extends State<_SavedEventsTab> {
       final raw = (res.data['bookmarks'] ?? res.data['data'] ?? []) as List;
       final events = <EventModel>[];
       for (final item in raw) {
-        if (item is Map<String, dynamic>) {
-          final ev = item['event'] is Map<String, dynamic>
-              ? item['event'] as Map<String, dynamic>
-              : item;
+        if (item is Map) {
+          final ev = item['event'] is Map
+              ? Map<String, dynamic>.from(item['event'] as Map)
+              : Map<String, dynamic>.from(item);
           events.add(EventModel.fromJson(ev));
         }
       }
@@ -391,7 +419,10 @@ class _StudentProfileTab extends StatelessWidget {
           label: 'Sign Out',
           icon: Icons.logout_rounded,
           color: AppColors.danger,
-          onPressed: () => auth.logout(),
+          onPressed: () {
+            ScaffoldMessenger.of(context).clearSnackBars();
+            auth.logout();
+          },
         ),
       ],
     );
@@ -419,12 +450,15 @@ class _ProfileRow extends StatelessWidget {
               color: AppColors.deepSlate,
             ),
           ),
-          Text(
-            value,
-            style: const TextStyle(
-              fontSize: 13,
-              fontWeight: FontWeight.w800,
-              color: AppColors.darkSlate,
+          Flexible(
+            child: Text(
+              value,
+              textAlign: TextAlign.right,
+              style: const TextStyle(
+                fontSize: 13,
+                fontWeight: FontWeight.w800,
+                color: AppColors.darkSlate,
+              ),
             ),
           ),
         ],

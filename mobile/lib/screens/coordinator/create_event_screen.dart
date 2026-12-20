@@ -2,11 +2,14 @@ import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import '../../core/api_service.dart';
 import '../../core/app_theme.dart';
+import '../../models/event_model.dart';
 import '../../models/user_model.dart';
 import '../../widgets/tactile_widgets.dart';
 
 class CreateEventScreen extends StatefulWidget {
-  const CreateEventScreen({super.key});
+  final EventModel? existingEvent;
+
+  const CreateEventScreen({super.key, this.existingEvent});
 
   @override
   State<CreateEventScreen> createState() => _CreateEventScreenState();
@@ -23,13 +26,20 @@ class _CreateEventScreenState extends State<CreateEventScreen> {
   final List<String> _categories = const [
     'WORKSHOP',
     'SEMINAR',
-    'HACKATHON',
-    'NOTICE',
+    'COMPETITION',
     'SPORTS',
-    'SOCIAL',
+    'NOTICE',
+  ];
+
+  final List<String> _statuses = const [
+    'UPCOMING',
+    'ONGOING',
+    'COMPLETED',
+    'CANCELLED',
   ];
 
   String _category = 'WORKSHOP';
+  String _status = 'UPCOMING';
   String? _departmentId;
   List<DepartmentModel> _departments = [];
 
@@ -40,13 +50,42 @@ class _CreateEventScreenState extends State<CreateEventScreen> {
   bool _submitting = false;
   String? _scheduleError;
 
+  bool get _isEditing => widget.existingEvent != null;
+
   @override
   void initState() {
     super.initState();
-    final tomorrow = DateTime.now().add(const Duration(days: 2));
-    _eventDate = DateTime(tomorrow.year, tomorrow.month, tomorrow.day, 10, 0);
-    _endDate = _eventDate.add(const Duration(hours: 2));
-    _rsvpDeadline = _eventDate.subtract(const Duration(hours: 12));
+    final existing = widget.existingEvent;
+    if (existing != null) {
+      _titleCtrl.text = existing.title;
+      _descCtrl.text = existing.description;
+      _venueCtrl.text = existing.venue;
+      if (existing.capacity > 0) {
+        _capacityCtrl.text = existing.capacity.toString();
+      }
+      if (existing.bannerUrl != null && existing.bannerUrl!.isNotEmpty) {
+        _bannerCtrl.text = existing.bannerUrl!;
+      }
+      if (_categories.contains(existing.category)) {
+        _category = existing.category;
+      }
+      if (_statuses.contains(existing.status)) {
+        _status = existing.status;
+      }
+      _departmentId = existing.departmentId;
+      _eventDate = existing.startTime.toLocal();
+      _endDate =
+          existing.endTime?.toLocal() ??
+          _eventDate.add(const Duration(hours: 2));
+      _rsvpDeadline =
+          existing.rsvpDeadline?.toLocal() ??
+          _eventDate.subtract(const Duration(hours: 6));
+    } else {
+      final tomorrow = DateTime.now().add(const Duration(days: 2));
+      _eventDate = DateTime(tomorrow.year, tomorrow.month, tomorrow.day, 10, 0);
+      _endDate = _eventDate.add(const Duration(hours: 2));
+      _rsvpDeadline = _eventDate.subtract(const Duration(hours: 12));
+    }
     _loadDepartments();
   }
 
@@ -77,10 +116,11 @@ class _CreateEventScreenState extends State<CreateEventScreen> {
   }
 
   Future<DateTime?> _pickDateTime(DateTime initial) async {
+    final first = DateTime.now().subtract(const Duration(days: 1));
     final date = await showDatePicker(
       context: context,
-      initialDate: initial,
-      firstDate: DateTime.now(),
+      initialDate: initial.isBefore(first) ? DateTime.now() : initial,
+      firstDate: first,
       lastDate: DateTime.now().add(const Duration(days: 365)),
     );
     if (date == null || !mounted) {
@@ -99,6 +139,9 @@ class _CreateEventScreenState extends State<CreateEventScreen> {
   }
 
   bool _validateSchedule() {
+    if (_isEditing) {
+      return true;
+    }
     if (!_endDate.isAfter(_eventDate)) {
       setState(
         () => _scheduleError = 'End time must be after event start time.',
@@ -129,25 +172,43 @@ class _CreateEventScreenState extends State<CreateEventScreen> {
       final capText = _capacityCtrl.text.trim();
       final bannerText = _bannerCtrl.text.trim();
 
-      final payload = <String, dynamic>{
-        'title': _titleCtrl.text.trim(),
-        'description': _descCtrl.text.trim(),
-        'category': _category,
-        'department_id': _departmentId,
-        'venue': _venueCtrl.text.trim(),
-        'event_date': _eventDate.toUtc().toIso8601String(),
-        'end_date': _endDate.toUtc().toIso8601String(),
-        'rsvp_deadline': _rsvpDeadline.toUtc().toIso8601String(),
-        'max_capacity': capText.isEmpty ? null : int.parse(capText),
-        'banner_url': bannerText.isEmpty ? null : bannerText,
-      };
-
-      await ApiService.dio.post('/events', data: payload);
+      if (_isEditing) {
+        final patchPayload = <String, dynamic>{
+          'title': _titleCtrl.text.trim(),
+          'description': _descCtrl.text.trim(),
+          'venue': _venueCtrl.text.trim(),
+          'status': _status,
+          'max_capacity': capText.isEmpty ? null : int.parse(capText),
+          'banner_url': bannerText.isEmpty ? null : bannerText,
+        };
+        await ApiService.dio.patch(
+          '/events/${widget.existingEvent!.id}',
+          data: patchPayload,
+        );
+      } else {
+        final createPayload = <String, dynamic>{
+          'title': _titleCtrl.text.trim(),
+          'description': _descCtrl.text.trim(),
+          'category': _category,
+          'department_id': _departmentId,
+          'venue': _venueCtrl.text.trim(),
+          'event_date': _eventDate.toUtc().toIso8601String(),
+          'end_date': _endDate.toUtc().toIso8601String(),
+          'rsvp_deadline': _rsvpDeadline.toUtc().toIso8601String(),
+          'max_capacity': capText.isEmpty ? null : int.parse(capText),
+          'banner_url': bannerText.isEmpty ? null : bannerText,
+        };
+        await ApiService.dio.post('/events', data: createPayload);
+      }
 
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text('Event published to CampusPulse Feed!'),
+          SnackBar(
+            content: Text(
+              _isEditing
+                  ? 'Event updated successfully!'
+                  : 'Event published to CampusPulse Feed!',
+            ),
             backgroundColor: AppColors.success,
             behavior: SnackBarBehavior.floating,
           ),
@@ -177,7 +238,9 @@ class _CreateEventScreenState extends State<CreateEventScreen> {
 
     return Scaffold(
       extendBodyBehindAppBar: true,
-      appBar: AppBar(title: const Text('Publish New Event')),
+      appBar: AppBar(
+        title: Text(_isEditing ? 'Edit Event' : 'Publish New Event'),
+      ),
       body: TactileBackground(
         child: SafeArea(
           child: SingleChildScrollView(
@@ -221,61 +284,90 @@ class _CreateEventScreenState extends State<CreateEventScreen> {
                       },
                     ),
                     const SizedBox(height: 14),
-                    const Text(
-                      'CATEGORY',
-                      style: TextStyle(
-                        fontSize: 11,
-                        fontWeight: FontWeight.w800,
-                        letterSpacing: 0.8,
-                        color: AppColors.deepSlate,
-                      ),
-                    ),
-                    const SizedBox(height: 6),
-                    DropdownButtonFormField<String>(
-                      initialValue: _category,
-                      isExpanded: true,
-                      decoration: _dropdownDecoration(),
-                      items: _categories
-                          .map(
-                            (c) => DropdownMenuItem(value: c, child: Text(c)),
-                          )
-                          .toList(),
-                      onChanged: (val) {
-                        if (val != null) {
-                          setState(() => _category = val);
-                        }
-                      },
-                    ),
-                    const SizedBox(height: 14),
-                    const Text(
-                      'TARGET DEPARTMENT (OPTIONAL)',
-                      style: TextStyle(
-                        fontSize: 11,
-                        fontWeight: FontWeight.w800,
-                        letterSpacing: 0.8,
-                        color: AppColors.deepSlate,
-                      ),
-                    ),
-                    const SizedBox(height: 6),
-                    DropdownButtonFormField<String?>(
-                      initialValue: _departmentId,
-                      isExpanded: true,
-                      decoration: _dropdownDecoration(),
-                      items: [
-                        const DropdownMenuItem<String?>(
-                          value: null,
-                          child: Text('All Departments (Campus-Wide)'),
+                    if (_isEditing) ...[
+                      const Text(
+                        'EVENT STATUS',
+                        style: TextStyle(
+                          fontSize: 11,
+                          fontWeight: FontWeight.w800,
+                          letterSpacing: 0.8,
+                          color: AppColors.deepSlate,
                         ),
-                        ..._departments.map(
-                          (d) => DropdownMenuItem<String?>(
-                            value: d.id,
-                            child: Text('${d.code} — ${d.name}'),
+                      ),
+                      const SizedBox(height: 6),
+                      DropdownButtonFormField<String>(
+                        initialValue: _status,
+                        isExpanded: true,
+                        decoration: _dropdownDecoration(),
+                        items: _statuses
+                            .map(
+                              (s) => DropdownMenuItem(value: s, child: Text(s)),
+                            )
+                            .toList(),
+                        onChanged: (val) {
+                          if (val != null) {
+                            setState(() => _status = val);
+                          }
+                        },
+                      ),
+                      const SizedBox(height: 14),
+                    ] else ...[
+                      const Text(
+                        'CATEGORY',
+                        style: TextStyle(
+                          fontSize: 11,
+                          fontWeight: FontWeight.w800,
+                          letterSpacing: 0.8,
+                          color: AppColors.deepSlate,
+                        ),
+                      ),
+                      const SizedBox(height: 6),
+                      DropdownButtonFormField<String>(
+                        initialValue: _category,
+                        isExpanded: true,
+                        decoration: _dropdownDecoration(),
+                        items: _categories
+                            .map(
+                              (c) => DropdownMenuItem(value: c, child: Text(c)),
+                            )
+                            .toList(),
+                        onChanged: (val) {
+                          if (val != null) {
+                            setState(() => _category = val);
+                          }
+                        },
+                      ),
+                      const SizedBox(height: 14),
+                      const Text(
+                        'TARGET DEPARTMENT (OPTIONAL)',
+                        style: TextStyle(
+                          fontSize: 11,
+                          fontWeight: FontWeight.w800,
+                          letterSpacing: 0.8,
+                          color: AppColors.deepSlate,
+                        ),
+                      ),
+                      const SizedBox(height: 6),
+                      DropdownButtonFormField<String?>(
+                        initialValue: _departmentId,
+                        isExpanded: true,
+                        decoration: _dropdownDecoration(),
+                        items: [
+                          const DropdownMenuItem<String?>(
+                            value: null,
+                            child: Text('All Departments (Campus-Wide)'),
                           ),
-                        ),
-                      ],
-                      onChanged: (val) => setState(() => _departmentId = val),
-                    ),
-                    const SizedBox(height: 14),
+                          ..._departments.map(
+                            (d) => DropdownMenuItem<String?>(
+                              value: d.id,
+                              child: Text('${d.code} — ${d.name}'),
+                            ),
+                          ),
+                        ],
+                        onChanged: (val) => setState(() => _departmentId = val),
+                      ),
+                      const SizedBox(height: 14),
+                    ],
                     TactileTextField(
                       controller: _venueCtrl,
                       label: 'Venue / Room',
@@ -289,61 +381,63 @@ class _CreateEventScreenState extends State<CreateEventScreen> {
                         return null;
                       },
                     ),
-                    const SizedBox(height: 16),
-                    _DateTile(
-                      label: 'EVENT START',
-                      value: fmt.format(_eventDate),
-                      onTap: () async {
-                        final picked = await _pickDateTime(_eventDate);
-                        if (picked != null) {
-                          setState(() {
-                            _eventDate = picked;
-                            if (!_endDate.isAfter(_eventDate)) {
-                              _endDate = _eventDate.add(
-                                const Duration(hours: 2),
-                              );
-                            }
-                            if (_rsvpDeadline.isAfter(_eventDate)) {
-                              _rsvpDeadline = _eventDate.subtract(
-                                const Duration(hours: 6),
-                              );
-                            }
-                          });
-                        }
-                      },
-                    ),
-                    const SizedBox(height: 10),
-                    _DateTile(
-                      label: 'EVENT END',
-                      value: fmt.format(_endDate),
-                      onTap: () async {
-                        final picked = await _pickDateTime(_endDate);
-                        if (picked != null) {
-                          setState(() => _endDate = picked);
-                        }
-                      },
-                    ),
-                    const SizedBox(height: 10),
-                    _DateTile(
-                      label: 'RSVP DEADLINE',
-                      value: fmt.format(_rsvpDeadline),
-                      onTap: () async {
-                        final picked = await _pickDateTime(_rsvpDeadline);
-                        if (picked != null) {
-                          setState(() => _rsvpDeadline = picked);
-                        }
-                      },
-                    ),
-                    if (_scheduleError != null) ...[
-                      const SizedBox(height: 8),
-                      Text(
-                        _scheduleError!,
-                        style: const TextStyle(
-                          color: AppColors.danger,
-                          fontSize: 12,
-                          fontWeight: FontWeight.w600,
-                        ),
+                    if (!_isEditing) ...[
+                      const SizedBox(height: 16),
+                      _DateTile(
+                        label: 'EVENT START',
+                        value: fmt.format(_eventDate),
+                        onTap: () async {
+                          final picked = await _pickDateTime(_eventDate);
+                          if (picked != null) {
+                            setState(() {
+                              _eventDate = picked;
+                              if (!_endDate.isAfter(_eventDate)) {
+                                _endDate = _eventDate.add(
+                                  const Duration(hours: 2),
+                                );
+                              }
+                              if (_rsvpDeadline.isAfter(_eventDate)) {
+                                _rsvpDeadline = _eventDate.subtract(
+                                  const Duration(hours: 6),
+                                );
+                              }
+                            });
+                          }
+                        },
                       ),
+                      const SizedBox(height: 10),
+                      _DateTile(
+                        label: 'EVENT END',
+                        value: fmt.format(_endDate),
+                        onTap: () async {
+                          final picked = await _pickDateTime(_endDate);
+                          if (picked != null) {
+                            setState(() => _endDate = picked);
+                          }
+                        },
+                      ),
+                      const SizedBox(height: 10),
+                      _DateTile(
+                        label: 'RSVP DEADLINE',
+                        value: fmt.format(_rsvpDeadline),
+                        onTap: () async {
+                          final picked = await _pickDateTime(_rsvpDeadline);
+                          if (picked != null) {
+                            setState(() => _rsvpDeadline = picked);
+                          }
+                        },
+                      ),
+                      if (_scheduleError != null) ...[
+                        const SizedBox(height: 8),
+                        Text(
+                          _scheduleError!,
+                          style: const TextStyle(
+                            color: AppColors.danger,
+                            fontSize: 12,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                      ],
                     ],
                     const SizedBox(height: 14),
                     TactileTextField(
@@ -387,8 +481,10 @@ class _CreateEventScreenState extends State<CreateEventScreen> {
                     ),
                     const SizedBox(height: 22),
                     TactileButton(
-                      label: 'Publish Event',
-                      icon: Icons.publish_rounded,
+                      label: _isEditing ? 'Save Changes' : 'Publish Event',
+                      icon: _isEditing
+                          ? Icons.save_outlined
+                          : Icons.publish_rounded,
                       loading: _submitting,
                       onPressed: _submit,
                     ),

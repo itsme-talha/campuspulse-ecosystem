@@ -7,6 +7,7 @@ import '../../core/app_theme.dart';
 import '../../models/event_model.dart';
 import '../../providers/auth_provider.dart';
 import '../../widgets/tactile_widgets.dart';
+import 'society_profile_screen.dart';
 
 class EventDetailScreen extends StatefulWidget {
   final EventModel initialEvent;
@@ -296,6 +297,20 @@ class _EventDetailScreenState extends State<EventDetailScreen> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
+                      if (_event.bannerUrl != null &&
+                          _event.bannerUrl!.trim().isNotEmpty) ...[
+                        ClipRRect(
+                          borderRadius: BorderRadius.circular(14),
+                          child: Image.network(
+                            _event.bannerUrl!,
+                            height: 170,
+                            width: double.infinity,
+                            fit: BoxFit.cover,
+                            errorBuilder: (_, _, _) => const SizedBox.shrink(),
+                          ),
+                        ),
+                        const SizedBox(height: 14),
+                      ],
                       Wrap(
                         spacing: 8,
                         runSpacing: 6,
@@ -330,12 +345,40 @@ class _EventDetailScreenState extends State<EventDetailScreen> {
                       ),
                       if (_event.societyName != null) ...[
                         const SizedBox(height: 6),
-                        Text(
-                          'Hosted by ${_event.societyName}',
-                          style: const TextStyle(
-                            fontSize: 13,
-                            fontWeight: FontWeight.w700,
-                            color: AppColors.sageTeal,
+                        InkWell(
+                          onTap:
+                              _event.societyId != null &&
+                                  _event.societyId!.isNotEmpty
+                              ? () => Navigator.push(
+                                  context,
+                                  MaterialPageRoute(
+                                    builder: (_) => SocietyProfileScreen(
+                                      societyId: _event.societyId!,
+                                    ),
+                                  ),
+                                )
+                              : null,
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Text(
+                                'Hosted by ${_event.societyName}',
+                                style: const TextStyle(
+                                  fontSize: 13,
+                                  fontWeight: FontWeight.w700,
+                                  color: AppColors.sageTeal,
+                                ),
+                              ),
+                              if (_event.societyId != null &&
+                                  _event.societyId!.isNotEmpty) ...[
+                                const SizedBox(width: 4),
+                                const Icon(
+                                  Icons.open_in_new_rounded,
+                                  size: 14,
+                                  color: AppColors.sageTeal,
+                                ),
+                              ],
+                            ],
                           ),
                         ),
                       ],

@@ -151,6 +151,17 @@ class AppAuthProvider extends ChangeNotifier {
     notifyListeners();
   }
 
+  Future<String?> sendPasswordReset(String email) async {
+    try {
+      await _firebaseAuth.sendPasswordResetEmail(email: email.trim());
+      return null;
+    } on FirebaseAuthException catch (e) {
+      return _mapFirebaseError(e.code);
+    } catch (_) {
+      return 'Could not send password reset email. Please try again.';
+    }
+  }
+
   String _mapFirebaseError(String code) {
     switch (code) {
       case 'invalid-credential':

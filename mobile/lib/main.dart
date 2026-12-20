@@ -5,6 +5,7 @@ import 'core/app_theme.dart';
 import 'providers/auth_provider.dart';
 import 'screens/auth/login_screen.dart';
 import 'screens/auth/onboarding_screen.dart';
+import 'screens/auth/splash_screen.dart';
 import 'screens/coordinator/coordinator_shell.dart';
 import 'screens/student/student_shell.dart';
 import 'widgets/tactile_widgets.dart';
@@ -26,7 +27,11 @@ class CampusPulseApp extends StatelessWidget {
         title: 'CampusPulse',
         debugShowCheckedModeBanner: false,
         theme: AppTheme.theme,
-        home: const _RoleGatekeeper(),
+        initialRoute: '/',
+        routes: {
+          '/': (_) => const SplashScreen(),
+          '/role_gate': (_) => const _RoleGatekeeper(),
+        },
       ),
     );
   }
