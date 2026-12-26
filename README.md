@@ -23,9 +23,21 @@
 **CampusPulse** is a full-stack, role-segregated university event and noticeboard platform designed to replace scattered WhatsApp announcements and physical bulletin boards with a verified digital ecosystem.
 
 It unifies three dedicated layers on a single relational backend:
-- **Flutter Mobile App (`/mobile`)** — One unified mobile app that dynamically routes users based on their PostgreSQL role (`STUDENT` vs. `COORDINATOR`), styled with a custom **Tactile 3D UI** theme.
-- **Next.js Super Admin Web Portal (`/admin`)** — Exclusive desktop governance console restricted strictly to `ADMIN` accounts for managing departments, official societies, coordinator provisioning, urgent pinned notices, student moderation, and immutable audit logs.
-- **Node.js + Express + Prisma API (`/backend`)** — Centralized TypeScript REST API backed by **Neon PostgreSQL (10 normalized tables)** and **Firebase Authentication**, enforcing RBAC, Zod schema validation, atomic seat reservations, FIFO waitlists, and on-site QR check-ins.
+- **Flutter Mobile App ([`/mobile`](./mobile/README.md))** — One unified mobile app that dynamically routes users based on their PostgreSQL role (`STUDENT` vs. `COORDINATOR`), styled with a custom **Tactile 3D UI** theme.
+- **Next.js Super Admin Web Portal ([`/admin`](./admin/README.md))** — Exclusive desktop governance console restricted strictly to `ADMIN` accounts for managing departments, official societies, coordinator provisioning, urgent pinned notices, student moderation, and immutable audit logs.
+- **Node.js + Express + Prisma API ([`/backend`](./backend/README.md))** — Centralized TypeScript REST API backed by **Neon PostgreSQL (10 normalized tables)** and **Firebase Authentication**, enforcing RBAC, Zod schema validation, atomic seat reservations, FIFO waitlists, and on-site QR check-ins.
+
+---
+
+## Live Deployment
+
+| Component | Platform | Live Link |
+| :--- | :--- | :--- |
+| **Super Admin Portal** | Vercel | [campuspulse-ecosystem.vercel.app/login](https://campuspulse-ecosystem.vercel.app/login) |
+| **Backend REST API** | Render | [campuspulse-ecosystem.onrender.com/health](https://campuspulse-ecosystem.onrender.com/health) |
+| **Android Mobile App** | GitHub Releases | [Download Release APK](https://github.com/itsme-talha/campuspulse-ecosystem/releases) |
+
+> **Note:** The backend runs on Render's free tier and spins down after 15 minutes of inactivity. The first request after idle time may take ~30–50 seconds to wake up the server.
 
 ---
 
@@ -234,7 +246,7 @@ It unifies three dedicated layers on a single relational backend:
 
 ```text
 campuspulse-ecosystem/
-├── backend/                  # Express + TypeScript + Prisma REST API
+├── backend/                  # Express + TypeScript + Prisma REST API (see backend/README.md)
 │   ├── prisma/               # PostgreSQL schema, migrations & seed script
 │   └── src/
 │       ├── config/           # Firebase Admin & Prisma client setup
@@ -243,9 +255,9 @@ campuspulse-ecosystem/
 │       ├── routes/           # Modular Express routers
 │       ├── validators/       # Zod input validation schemas
 │       └── server.ts         # Express entry point
-├── admin/                    # Next.js 16 Super Admin Web Portal
+├── admin/                    # Next.js 16 Super Admin Web Portal (see admin/README.md)
 │   └── src/                  # App Router pages (7 governance modules) & API client
-├── mobile/                   # Flutter Mobile App (Student & Coordinator)
+├── mobile/                   # Flutter Mobile App — Student & Coordinator (see mobile/README.md)
 │   ├── assets/               # Branded CampusPulse app logo
 │   └── lib/
 │       ├── core/             # API config, Dio client & Tactile 3D theme
@@ -335,9 +347,13 @@ Open `http://localhost:3000/login` and sign in with your seeded `ADMIN` account.
 | Component | Platform | Root Directory | Build / Start |
 | :--- | :--- | :--- | :--- |
 | **PostgreSQL Database** | Neon | — | Managed Serverless Postgres |
-| **Backend REST API** | Render | `backend` | Build: `npm install --include=dev && npx prisma generate && npm run build` • Start: `npm start` |
-| **Super Admin Portal** | Vercel | `admin` | Framework: Next.js (`NEXT_PUBLIC_API_URL` -> live Render `/api`) |
+| **Backend REST API** | Render | `backend` | Build: `npm install --include=dev && npx prisma generate && npm run build` • Start: `npm start` (`node dist/src/server.js`) |
+| **Super Admin Portal** | Vercel | `admin` | Framework: Next.js (`NEXT_PUBLIC_API_URL` → `https://campuspulse-ecosystem.onrender.com/api`) |
 | **Android Mobile App** | GitHub Releases | `mobile` | `flutter build apk --release` |
 
 ---
 
+## Author
+
+**Muhammad Talha** — [@itsme-talha](https://github.com/itsme-talha)  
+**CampusPulse (`MOB-10`)** • Multi-Role University Event & Noticeboard Ecosystem
